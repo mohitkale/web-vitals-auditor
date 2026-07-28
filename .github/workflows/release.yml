@@ -1,0 +1,39 @@
+name: Publish plugin release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate release package
+        run: |
+          node tests/validate.js
+          node tests/run.js
+
+      - name: Create portable ZIP
+        env:
+          RELEASE_VERSION: ${{ github.ref_name }}
+        run: |
+          mkdir -p dist
+          git archive --format=zip --prefix=web-vitals-auditor/ --output="dist/web-vitals-auditor-${RELEASE_VERSION}.zip" HEAD
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ github.ref_name }}
+        run: |
+          gh release create "$RELEASE_VERSION" "dist/web-vitals-auditor-${RELEASE_VERSION}.zip" --title "$RELEASE_VERSION" --generate-notes

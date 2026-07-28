@@ -1,0 +1,27 @@
+{
+  "name": "web-vitals-auditor-marketplace",
+  "owner": {
+    "name": "Web Vitals Auditor contributors",
+    "url": "https://github.com/mohitkale"
+  },
+  "metadata": {
+    "description": "Practical Lighthouse, Core Web Vitals, bundle, image, and font audit workflows for Claude Code.",
+    "version": "1.1.0"
+  },
+  "plugins": [
+    {
+      "name": "web-vitals-auditor",
+      "source": "./",
+      "description": "Evidence-led Lighthouse, Core Web Vitals, bundle, image, and font audits for faster web releases.",
+      "version": "1.1.0",
+      "author": {
+        "name": "Web Vitals Auditor contributors"
+      },
+      "homepage": "https://github.com/mohitkale/web-vitals-auditor",
+      "repository": "https://github.com/mohitkale/web-vitals-auditor.git",
+      "license": "MIT",
+      "keywords": ["performance", "lighthouse", "web-vitals", "lcp", "cls", "inp", "bundle", "images"],
+      "category": "development"
+    }
+  ]
+}
