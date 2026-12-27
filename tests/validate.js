@@ -49,7 +49,7 @@ for (const eventName of ["SessionStart", "PostToolUse"]) {
   }
 }
 
-const emailPattern = /mr\.mohit44@gmail\.com/i;
+const emailPattern = /[\w.+-]+@(?:gmail\.com|[\w-]+\.local)\b/i;
 for (const relativePath of [".claude-plugin/plugin.json", "LICENSE", "PRIVACY.md"]) {
   if (emailPattern.test(fs.readFileSync(path.join(root, relativePath), "utf8"))) {
     fail(`personal email found in ${relativePath}`);
