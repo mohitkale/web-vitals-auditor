@@ -1,13 +1,13 @@
 ---
 name: bundle-analyze
-description: Analyze a Webpack, Vite, or Rollup build output for duplicated dependencies, unexpectedly large packages (lodash, moment, polyfills), and missing tree-shaking. Use this when the user asks to analyze a bundle, find what is bloating the bundle, check for duplicates, or reduce JS size.
+description: Analyze a Webpack, Turbopack, Vite, Rolldown, or Rollup build output for duplicated dependencies, unexpectedly large packages (lodash, moment, polyfills), and missing tree-shaking. Use this when the user asks to analyze a bundle, find what is bloating the bundle, check for duplicates, or reduce JS size.
 argument-hint: "[build-output-dir]"
-allowed-tools: Bash(npx source-map-explorer *) Bash(npx vite-bundle-visualizer *) Read Grep Glob
+allowed-tools: Bash(npx --yes source-map-explorer@2.5.3 *) Bash(npx --yes vite-bundle-visualizer@1.2.1 *) Bash(npx next analyze *) Read Grep Glob
 ---
 
 # Analyze a build bundle
 
-Inspect the compiled output of a Webpack, Vite, or Rollup build. Identify duplicated dependencies, oversized packages, missing tree-shaking, and polyfills shipped to modern browsers.
+Inspect the compiled output of a Webpack, Turbopack, Vite, Rolldown, or Rollup build. Identify duplicated dependencies, oversized packages, missing tree-shaking, and polyfills shipped to modern browsers.
 
 ## Inputs
 
@@ -20,10 +20,10 @@ Inspect the compiled output of a Webpack, Vite, or Rollup build. Identify duplic
 
 If `$ARGUMENTS` is empty, detect the build tool and default output:
 
-1. Glob for `vite.config.*`. If present, bundler is Vite.
+1. Glob for `vite.config.*`. If present, bundler is Vite. Vite 8 bundles with Rolldown; Vite 7 and older use Rollup.
 2. Glob for `webpack.config.*` or `craco.config.*`. If present, bundler is Webpack.
 3. Glob for `rollup.config.*`. If present, bundler is Rollup.
-4. Read `package.json`. If `next` is in dependencies, bundler is Next.js (Webpack or Turbopack).
+4. Read `package.json`. If `next` is in dependencies, bundler is Next.js. Version 16 builds with Turbopack by default (`next build --webpack` opts out); older versions default to Webpack.
 
 If no bundler can be detected, ask the user.
 
@@ -50,13 +50,34 @@ npx --yes source-map-explorer@2.5.3 "<build-dir>/**/*.js" \
   --html bundle-report.html
 ```
 
-### Vite without source maps
+### Next.js 16.1 or later (Turbopack)
+
+Use the [built-in analyzer](https://nextjs.org/docs/app/guides/package-bundling). It reads Turbopack's module graph and traces imports:
+
+```bash
+npx next analyze --output
+```
+
+This writes to `.next/diagnostics/analyze`. It runs its own production analysis of the project, so tell the user before starting it. On 16.4 or later, a named snapshot can be exported as JSON Lines, which is easier to read than the interactive view:
+
+```bash
+npx next analyze --output --snapshot before
+npx next analyze export --snapshot before > bundle-graph.jsonl
+```
+
+For Next.js built with Webpack, use `@next/bundle-analyzer`. It is a Webpack plugin and does not analyze Turbopack builds.
+
+### Vite
+
+Prefer source maps: ask the user to build with `build.sourcemap: true` (or `vite build --sourcemap`) and use the command above.
+
+Without source maps on Vite 7 and older:
 
 ```bash
 npx --yes vite-bundle-visualizer@1.2.1 -o bundle-report.html
 ```
 
-This opens an interactive treemap. Read the generated file to extract module sizes.
+That tool was last released in 2024, before Vite 8 moved to Rolldown. On Vite 8, suggest adding `rollup-plugin-visualizer` 7 or later to the Vite config instead; it declares Rolldown support and can write `template: "raw-data"` JSON.
 
 ## What to look for
 
@@ -69,7 +90,7 @@ Look for the same package appearing in more than one chunk, or two versions of t
 Common causes:
 
 - Two transitive deps pin different major versions. Fix with `resolutions` (Yarn) or `overrides` (npm).
-- A monorepo with duplicated installs. Fix with `--legacy-peer-deps` carefully or switch to pnpm.
+- A monorepo with duplicated installs. Align the versions across packages, then dedupe the lockfile (`npm dedupe`, `pnpm dedupe`). `--legacy-peer-deps` hides the conflict and does not remove duplicates.
 - Default webpack splitChunks is too permissive. Configure `splitChunks: { chunks: 'all' }`.
 
 Report them as: `duplicated: <pkg> @ <version-a> (<chunk-1>, <size>) and @ <version-b> (<chunk-2>, <size>). Fix: <specific suggestion>.`
@@ -80,13 +101,13 @@ Known offenders and their fixes:
 
 | Package | Fix |
 |---|---|
-| `moment` | Switch to `date-fns` (tree-shakable) or `dayjs` (tiny). Moment ships locales by default. |
+| `moment` | In maintenance mode. Switch to `date-fns` (tree-shakable) or `dayjs` (tiny). |
 | `lodash` (whole) | Use `lodash-es` with per-method imports, or `just-*` single-purpose packages. |
 | `core-js` polyfills | Configure your bundler to target modern browsers and drop unneeded polyfills. |
 | `@babel/runtime` (large) | Check `browserslist` target. Too-old targets pull in large helpers. |
 | `rxjs` (whole) | Import specific operators from `rxjs/operators`, not the root. |
 | `three`, `chart.js` | Use the ESM entry points and only import the classes you need. |
-| `aws-sdk` (v2) | Upgrade to AWS SDK v3, which ships per-client packages. |
+| `aws-sdk` (v2) | End of support. Migrate to AWS SDK v3, which ships per-client packages. |
 | `@sentry/browser` with replay and tracing | Ship `@sentry/browser` only; add replay or tracing behind a dynamic import if needed. |
 
 ### 3. Missing tree-shaking
@@ -157,7 +178,7 @@ npx --yes source-map-explorer@2.5.3 "./dist/**/*.js" --json > bundle-report.json
 
 ## Reference
 
-When you identify a heavy package, consult `reference/bundler-optimizations.md` in the plugin root for the specific fix. It is a per-library catalog (lodash, moment, MUI, react-icons, Chart.js, D3, AWS SDK, Firebase, and more) plus framework-specific tips for Next.js, Vite, and Webpack. Read on-demand only when a specific library shows up as oversized.
+When you identify a heavy package, consult `reference/bundler-optimizations.md` in the plugin root for the specific fix. It is a per-library catalog (lodash, moment, MUI, react-icons, Chart.js, D3, AWS SDK, Firebase, and more) plus framework-specific tips for Next.js, Vite, and Webpack. Read on demand only when a specific library shows up as oversized.
 
 ## Do not
 

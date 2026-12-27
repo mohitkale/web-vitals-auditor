@@ -68,7 +68,7 @@ Typical finding: site loads weights 300, 400, 500, 600, 700 but only uses 400 an
 
 For each `@font-face` whose family is used in a top-level heading or body text, check the HTML head for `<link rel="preload" as="font" type="font/woff2" crossorigin href="<same-url>">`. If missing, suggest adding it.
 
-Severity: info.
+Severity: info. Limit this to one or two fonts. Preloading [takes bandwidth from other critical resources](https://web.dev/articles/font-best-practices), and Lighthouse 13 dropped its font-preload audit over the risk of recommending it too often.
 
 ### 5. Font files not in woff2
 

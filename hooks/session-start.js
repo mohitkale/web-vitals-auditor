@@ -42,7 +42,7 @@ try {
     const pkg = JSON.parse(fs.readFileSync(path.join(cwd, "package.json"), "utf8"));
     const deps = Object.assign({}, pkg.dependencies || {}, pkg.devDependencies || {});
     if (deps["lighthouse"] || deps["@lhci/cli"]) {
-      findings.push("- Lighthouse package in package.json. The plugin uses `npx lighthouse@12.8.2` directly so it does not depend on your local version, but your CI can reuse it.");
+      findings.push("- Lighthouse package in package.json. The plugin uses `npx lighthouse@13.9.1` directly so it does not depend on your local version, but your CI can reuse it.");
     }
   }
 } catch {}

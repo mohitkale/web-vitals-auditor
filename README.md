@@ -6,6 +6,23 @@ Web Vitals Auditor is a [Claude Code](https://docs.anthropic.com/en/docs/claude-
 
 It is designed for the moment after “the score dropped” and before a team spends a day chasing the wrong optimization.
 
+## Try it in two minutes
+
+In a terminal:
+
+```bash
+claude plugin marketplace add mohitkale/web-vitals-auditor
+claude plugin install web-vitals-auditor@web-vitals-auditor-marketplace
+```
+
+Then start Claude Code and audit a page:
+
+```text
+/web-vitals-auditor:lighthouse-audit https://example.com
+```
+
+You need Node.js 22.19 or later and Chrome. More ways to install are [below](#install).
+
 > This is a Claude Code plugin, not a browser extension and not a Claude.ai chat attachment. It runs on the developer machine where Claude Code can inspect the project and, when you ask, run an audit.
 
 ## The outcome
@@ -13,7 +30,7 @@ It is designed for the moment after “the score dropped” and before a team sp
 After one focused pass, you have:
 
 - Desktop and mobile Lighthouse JSON reports you can keep with the work.
-- A prioritized explanation of LCP, CLS, TBT, and (when present) INP findings.
+- A prioritized explanation of LCP, CLS, and TBT findings, plus INP when the report has it.
 - Static checks for bundle bloat, image delivery, and font loading.
 - A sensible starting performance budget for CI.
 
@@ -57,7 +74,7 @@ Restart Claude Code, then enter `/plugin` to confirm it is enabled.
 Download the release asset, then point Claude Code at it. The same command works on macOS, Windows (PowerShell, Git Bash, or WSL), and Linux; change the path for your download folder.
 
 ```bash
-claude --plugin-dir "/path/to/web-vitals-auditor-1.1.0.zip"
+claude --plugin-dir "/path/to/web-vitals-auditor-v1.2.0.zip"
 ```
 
 For an unpacked source folder instead:
@@ -71,12 +88,12 @@ claude --plugin-dir "/path/to/web-vitals-auditor"
 ### Windows notes
 
 - Install and run Claude Code in a supported shell. Anthropic documents Windows support through WSL or Git Bash.
-- Use a quoted Windows path in PowerShell, for example: `claude --plugin-dir "C:\Users\you\Downloads\web-vitals-auditor-1.1.0.zip"`.
-- For local audits, Chrome or Chromium must be available to Lighthouse, and Node.js 18+ must be on `PATH`.
+- Use a quoted Windows path in PowerShell, for example: `claude --plugin-dir "C:\Users\you\Downloads\web-vitals-auditor-v1.2.0.zip"`.
+- For local audits, Chrome or Chromium must be available to Lighthouse, and Node.js 22.19+ must be on `PATH`.
 
 ### macOS notes
 
-- Use Terminal, iTerm, or another shell with Claude Code and Node.js 18+ available.
+- Use Terminal, iTerm, or another shell with Claude Code and Node.js 22.19+ available.
 - Chrome or Chromium is required only when running a Lighthouse audit. The report-reading and static inspection skills can still help without it.
 
 ## Your first useful audit
@@ -107,7 +124,7 @@ The audit never crawls beyond the URL you provide. Run it against a production b
 | `/web-vitals-auditor:bundle-analyze <build-dir>` | JavaScript bloat | Leads for duplicates, large packages, and tree-shaking misses |
 | `/web-vitals-auditor:image-audit [source-dir]` | LCP and CLS image risks | File and line-level image delivery checks |
 | `/web-vitals-auditor:font-audit [source-dir]` | Render blocking and font flashes | Font loading and unused-weight checks |
-| `/web-vitals-auditor:budget-generate [site-type]` | Keeping a win | A mobile-first Lighthouse CI budget file |
+| `/web-vitals-auditor:budget-generate [site-type]` | Keeping a win | A mobile-first budget file that Lighthouse CI enforces |
 | `/web-vitals-auditor:full-audit <url> [build-dir]` | Release readiness | One opt-in combined report; no source changes |
 
 Two focused agents are also available when the task calls for a deeper read:
@@ -115,7 +132,20 @@ Two focused agents are also available when the task calls for a deeper read:
 - `perf-forensics` traces a regression across a report, bundle output, images, fonts, and source.
 - `vitals-interpreter` reads a Lighthouse JSON report without running commands.
 
-## A typical result
+## A real result
+
+This is a run against [mohitkale.github.io](https://mohitkale.github.io/) on 27 December 2026:
+
+| | Score | LCP | CLS | TBT | FCP |
+|---|---|---|---|---|---|
+| Desktop | 100 | 0.5 s | 0.002 | 0 ms | 0.5 s |
+| Mobile | 100 | 1.8 s | 0.002 | 0 ms | 1.1 s |
+
+The score is perfect, and the report still finds work worth doing: about 853 KiB of images could shrink with WebP or AVIF (an estimated 450 ms of mobile LCP), and six files have short cache lifetimes. These numbers were recorded with Lighthouse 12.8.2, the version cached on the test machine, not the 13.9.1 that the plugin now pins.
+
+## What a slow page looks like
+
+An illustrative example:
 
 ```text
 Mobile: performance 58 [warn]
@@ -125,8 +155,8 @@ Mobile: performance 58 [warn]
    Next move: inspect the largest shipped modules with bundle-analyze.
 
 2. LCP 3.9 s [warn]
-   Main cause: the first-fold image is not preloaded and is larger than needed.
-   Next move: ship a responsive AVIF/WebP source and preload the LCP image.
+   Main cause: the first-fold image is larger than needed and loads at low priority.
+   Next move: ship a responsive AVIF/WebP source and set fetchpriority="high".
 
 3. CLS 0.18 [warn]
    Main cause: image space is not reserved.
@@ -146,8 +176,8 @@ Read the full [privacy policy](PRIVACY.md).
 
 ## Supported setup
 
-- Claude Code 2.1+ (the package was validated with Claude Code 2.1.206).
-- Node.js 18+ and `npx` for Lighthouse and local static-server audits.
+- Claude Code 2.1+ (the package was validated with Claude Code 2.1.114).
+- Node.js 22.19+ and `npx` for Lighthouse and local static-server audits.
 - A supported Chrome or Chromium installation for Lighthouse runs.
 - Any framework is welcome. The automated hints recognize Next.js, Vite, Nuxt, Webpack, Lighthouse CI, and common static build folders.
 

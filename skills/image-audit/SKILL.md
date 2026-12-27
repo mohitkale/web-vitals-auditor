@@ -1,13 +1,13 @@
 ---
 name: image-audit
-description: Scan HTML, JSX, TSX, and Vue files for unoptimized images. Use this when the user asks to audit images, find images hurting LCP, check for missing lazy loading, find images without dimensions, or look for hero images that are not preloaded.
+description: Scan HTML, JSX, TSX, and Vue files for unoptimized images. Use this when the user asks to audit images, find images hurting LCP, check for missing lazy loading, find images without dimensions, or look for hero images that load too late.
 argument-hint: "[source-dir]"
 allowed-tools: Read Grep Glob
 ---
 
 # Audit images in HTML, JSX, TSX, and Vue files
 
-Scan the codebase for image usage patterns that hurt performance: missing `width` or `height` (causes layout shift), missing `loading="lazy"` (wastes bandwidth on below-the-fold), no next-gen format (AVIF or WebP), and a hero image that is not preloaded (hurts LCP).
+Scan the codebase for image usage patterns that hurt performance: missing `width` or `height` (causes layout shift), missing `loading="lazy"` (wastes bandwidth on below-the-fold), no next-gen format (AVIF or WebP), and a hero image the browser finds or prioritizes too late (hurts LCP).
 
 ## Inputs
 
@@ -48,13 +48,18 @@ Find image URLs ending in `.jpg`, `.jpeg`, or `.png` in `src=`, `background-imag
 
 Severity: warn. AVIF or WebP saves 25 to 50% of bytes vs JPEG.
 
-### 4. Hero image not preloaded
+### 4. Hero image not prioritized
 
 Find likely hero images (the first `<img>` on a page, or images with class names matching `hero`, `banner`, `cover`, `splash`, `above-the-fold`, or `lcp`).
 
-For each candidate, check the corresponding HTML head or document head for `<link rel="preload" as="image" href="<same-src>">`. If missing, flag it.
+For each candidate, follow [web.dev guidance](https://web.dev/articles/optimize-lcp):
 
-Severity: warn. Preloading the LCP image can shave 300 to 800 ms on mobile.
+- It must not have `loading="lazy"`. Flag it if it does.
+- If the `<img>` is in the initial HTML, it should have `fetchpriority="high"`. It does not need a preload.
+- If the image is only referenced from CSS or JavaScript, check the document head for `<link rel="preload" fetchpriority="high" as="image" href="<same-src>">`. If missing, flag it.
+- For Next.js `<Image>`: version 16 [deprecated `priority`](https://nextjs.org/docs/app/api-reference/components/image) in favor of `preload`. Accept `preload`, or `loading="eager"` with `fetchPriority="high"`. On version 15 and older, `priority` is correct.
+
+Severity: warn. Use a high priority on one or two images at most; more than that cancels the benefit.
 
 ### 5. Raw srcset missing
 
@@ -78,9 +83,8 @@ Warn: missing loading="lazy" (14)
 Warn: no next-gen format (9)
 - public/hero.jpg (342 KB)  consider adding WebP or AVIF. Suggest a <picture> with <source type="image/avif">.
 
-Warn: hero image not preloaded (1)
-- src/pages/Home.tsx:42  Hero <img src="/hero.jpg">. Add to index.html:
-  <link rel="preload" as="image" href="/hero.jpg">
+Warn: hero image not prioritized (1)
+- src/pages/Home.tsx:42  Hero <img src="/hero.jpg">. Add fetchpriority="high".
 
 Info: missing srcset (22)
 - public/gallery/*.jpg 12 files. Consider generating srcset with your image pipeline.
@@ -102,7 +106,7 @@ Steps taken:
 2. For each file, run the Grep passes above.
 3. For each finding, record the file path, line number, and the rule that fired.
 4. Print the grouped report.
-5. If more than five dimensions are missing, suggest adopting a framework `<Image>` component (Next.js `next/image`, Gatsby `gatsby-image`, Nuxt `nuxt-img`) which enforces dimensions.
+5. If more than five dimensions are missing, suggest adopting a framework `<Image>` component (Next.js `next/image`, Gatsby `gatsby-plugin-image`, Nuxt `<NuxtImg>`) which enforces dimensions.
 
 ### Sample patterns
 
@@ -123,10 +127,10 @@ Fix:
 </picture>
 ```
 
-And in the `<head>`:
+Only when the hero comes from CSS or JavaScript instead of an `<img>`, add this to the `<head>`:
 
 ```html
-<link rel="preload" as="image" href="/hero.avif" imagesrcset="/hero.avif">
+<link rel="preload" fetchpriority="high" as="image" href="/hero.avif" type="image/avif">
 ```
 
 ## Do not

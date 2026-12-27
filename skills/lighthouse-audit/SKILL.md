@@ -1,8 +1,8 @@
 ---
 name: lighthouse-audit
-description: Run Lighthouse against a URL in both desktop and mobile form factors and summarize Core Web Vitals. Use this when the user asks to audit a page, check Web Vitals, measure page speed, or score a URL against Lighthouse. Parses the JSON output and reports LCP, CLS, INP, TBT, and TTI with pass, warn, and fail thresholds.
+description: Run Lighthouse against a URL in both desktop and mobile form factors and summarize Core Web Vitals. Use this when the user asks to audit a page, check Web Vitals, measure page speed, or score a URL against Lighthouse. Parses the JSON output and reports LCP, CLS, INP, TBT, and TTI with pass, warn, and fail thresholds. Needs Node 22.19 or later.
 argument-hint: "<url>"
-allowed-tools: Bash(npx --yes lighthouse@12.8.2 *) Read Write Grep
+allowed-tools: Bash(npx --yes lighthouse@13.9.1 *) Read Write Grep
 ---
 
 # Run a Lighthouse audit and summarize Core Web Vitals
@@ -35,7 +35,7 @@ If `$ARGUMENTS` is empty or does not look like a URL, ask the user for a URL and
 Desktop run:
 
 ```bash
-npx --yes lighthouse@12.8.2 "<url>" \
+npx --yes lighthouse@13.9.1 "<url>" \
   --preset=desktop \
   --output=json \
   --output-path=./lighthouse-desktop-<ts>.json \
@@ -46,7 +46,7 @@ npx --yes lighthouse@12.8.2 "<url>" \
 Mobile run:
 
 ```bash
-npx --yes lighthouse@12.8.2 "<url>" \
+npx --yes lighthouse@13.9.1 "<url>" \
   --form-factor=mobile \
   --output=json \
   --output-path=./lighthouse-mobile-<ts>.json \
@@ -58,14 +58,15 @@ Replace `<url>` with the target and `<ts>` with the timestamp (for example `2026
 
 ## Thresholds
 
-Use these thresholds to label each metric. LCP, CLS, and INP thresholds come from Google's Core Web Vitals guidance. TBT thresholds come from Lighthouse's internal scoring. TTI is deprecated by Google but Lighthouse still reports a value; treat TTI as informational.
+Use these thresholds to label each metric. LCP, CLS, and INP thresholds come from Google's [Core Web Vitals guidance](https://web.dev/articles/vitals), which judges them on field data at the 75th percentile; a lab run is only an estimate. TBT thresholds come from [Lighthouse scoring](https://developer.chrome.com/docs/lighthouse/performance/lighthouse-total-blocking-time) and are stricter on desktop. TTI no longer counts toward the score but is still in the JSON; treat it as informational.
 
 | Metric | Pass | Warn | Fail |
 |---|---|---|---|
 | LCP | less than or equal to 2.5 s | 2.5 s to 4.0 s | greater than 4.0 s |
 | CLS | less than or equal to 0.1 | 0.1 to 0.25 | greater than 0.25 |
 | INP | less than or equal to 200 ms | 200 ms to 500 ms | greater than 500 ms |
-| TBT | less than or equal to 200 ms | 200 ms to 600 ms | greater than 600 ms |
+| TBT (mobile) | less than or equal to 200 ms | 200 ms to 600 ms | greater than 600 ms |
+| TBT (desktop) | less than or equal to 150 ms | 150 ms to 350 ms | greater than 350 ms |
 | TTI | less than or equal to 3.8 s | 3.8 s to 7.3 s | greater than 7.3 s |
 | Performance score | 90 to 100 | 50 to 89 | 0 to 49 |
 
@@ -79,7 +80,7 @@ Desktop
 - Performance score: 92 [pass]
 - LCP: 1.8 s [pass]
 - CLS: 0.04 [pass]
-- INP: 140 ms [pass]
+- INP: n/a (needs a timespan run or field data)
 - TBT: 120 ms [pass]
 - TTI: 2.6 s [pass]
 
@@ -87,14 +88,14 @@ Mobile
 - Performance score: 58 [warn]
 - LCP: 3.9 s [warn]
 - CLS: 0.18 [warn]
-- INP: 420 ms [warn]
+- INP: n/a (needs a timespan run or field data)
 - TBT: 780 ms [fail]
 - TTI: 6.9 s [warn]
 
 Top failures (mobile)
 1. TBT 780 ms [fail]. See vitals-diagnose for the fix list.
 2. LCP 3.9 s [warn]. Likely culprit: large hero image or render-blocking CSS.
-3. INP 420 ms [warn]. Likely culprit: heavy main-thread work on first interaction.
+3. CLS 0.18 [warn]. Likely culprit: images or banners without reserved space.
 ```
 
 ## Example
@@ -112,7 +113,7 @@ Steps taken:
 3. Run:
 
 ```bash
-npx --yes lighthouse@12.8.2 "https://example.com" \
+npx --yes lighthouse@13.9.1 "https://example.com" \
   --preset=desktop \
   --output=json \
   --output-path=./lighthouse-desktop-2026-04-17T120000.json \
@@ -123,7 +124,7 @@ npx --yes lighthouse@12.8.2 "https://example.com" \
 4. Run:
 
 ```bash
-npx --yes lighthouse@12.8.2 "https://example.com" \
+npx --yes lighthouse@13.9.1 "https://example.com" \
   --form-factor=mobile \
   --output=json \
   --output-path=./lighthouse-mobile-2026-04-17T120000.json \
@@ -140,6 +141,6 @@ npx --yes lighthouse@12.8.2 "https://example.com" \
 - Do not invent URLs. If the user did not give one, ask.
 - Do not run Lighthouse in a loop or as a cron. This skill runs once per invocation.
 - Do not skip the mobile run. Mobile is where most real users are, and desktop alone hides most regressions.
-- Do not use `lighthouse@latest`. Pin the version so results are reproducible.
+- Do not use `lighthouse@latest`. Pin the version so results are reproducible. Scores and audit IDs from different Lighthouse versions are not directly comparable.
 - Do not overwrite existing report files. Always include the timestamp in the output path.
 - Do not pass `--preset=mobile`. It is not a valid Lighthouse preset. Mobile is the default form factor.

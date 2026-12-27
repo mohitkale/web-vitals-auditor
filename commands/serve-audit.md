@@ -28,7 +28,7 @@ Read the directory. If it is empty or has no `index.html`, warn that Lighthouse 
 3. Start a static server in the background. `npx serve` is simple and dependency-free:
 
 ```bash
-npx --yes serve@14.2.3 -s <build-dir> -l <port> --no-clipboard > /tmp/serve-<ts>.log 2>&1 &
+npx --yes serve@14.2.8 -s <build-dir> -l <port> --no-clipboard > /tmp/serve-<ts>.log 2>&1 &
 ```
 
 Record the PID printed by the shell ($! in bash) so it can be killed later.
@@ -44,14 +44,14 @@ If not 200, tail `/tmp/serve-<ts>.log` and report the error, then stop the serve
 5. Run Lighthouse desktop and mobile against `http://localhost:<port>/`:
 
 ```bash
-npx --yes lighthouse@12.8.2 "http://localhost:<port>/" \
+npx --yes lighthouse@13.9.1 "http://localhost:<port>/" \
   --preset=desktop \
   --output=json \
   --output-path=./lighthouse-desktop-<ts>.json \
   --chrome-flags="--headless=new --no-sandbox" \
   --quiet
 
-npx --yes lighthouse@12.8.2 "http://localhost:<port>/" \
+npx --yes lighthouse@13.9.1 "http://localhost:<port>/" \
   --form-factor=mobile \
   --output=json \
   --output-path=./lighthouse-mobile-<ts>.json \
