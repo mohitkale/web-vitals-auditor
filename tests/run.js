@@ -153,7 +153,7 @@ for (const tool of ["lighthouse", "@lhci/cli", "serve"]) {
 
 const current = new Set(JSON.parse(read("tests/data/lighthouse-13-audits.json")).performanceAudits);
 const diagnose = read("skills/vitals-diagnose/SKILL.md");
-const [, mapping] = diagnose.split("## Audit IDs by Lighthouse version");
+const [, mapping = ""] = diagnose.split("## Audit IDs by Lighthouse version");
 const mapped = [...mapping.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map(m => m[1]);
 const bullets = [...diagnose.split("## Metric-to-audit map")[1].matchAll(/^- `([a-z0-9-]+)`/gm)].map(m => m[1]);
 check("vitals-diagnose uses audit IDs that Lighthouse 13 reports",
