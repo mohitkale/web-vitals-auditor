@@ -19,8 +19,32 @@ If `$ARGUMENTS` is empty, use Glob to find the newest file matching `./lighthous
 
 1. Read the JSON. Validate that `lighthouseVersion` and `audits` exist. If not, report that the file is not a Lighthouse report.
 2. Extract the failing metrics based on the thresholds in `lighthouse-audit`. Order them by distance from the pass threshold, largest first.
-3. For each failing metric, read the diagnostic audits listed below and extract their findings.
+3. For each failing metric, read the diagnostic audits listed below and extract their findings. Use the version table to pick audit IDs that exist in this report.
 4. Produce a prioritized fix list. Each item names the metric it improves, the root cause, and a concrete change.
+
+## Audit IDs by Lighthouse version
+
+Lighthouse 13 [removed the older performance audits](https://developer.chrome.com/blog/lighthouse-13-0) from both the report and the JSON and replaced them with insight audits. Check `lighthouseVersion` first, then read the right IDs. Lighthouse 12 reports often contain both sets; prefer the insight.
+
+| Lighthouse 13 | Lighthouse 12 and older |
+|---|---|
+| `lcp-breakdown-insight` | `largest-contentful-paint-element` |
+| `lcp-discovery-insight` | `prioritize-lcp-image`, `lcp-lazy-loaded` |
+| `render-blocking-insight` | `render-blocking-resources` |
+| `image-delivery-insight` | `modern-image-formats`, `uses-optimized-images`, `uses-responsive-images`, `efficient-animated-content` |
+| `document-latency-insight` | `server-response-time`, `redirects`, `uses-text-compression` |
+| `cls-culprits-insight` | `layout-shifts` |
+| `font-display-insight` | `font-display` |
+| `inp-breakdown-insight` | `work-during-interaction` |
+| `third-parties-insight` | `third-party-summary` |
+| `duplicated-javascript-insight` | `duplicated-javascript` |
+| `legacy-javascript-insight` | `legacy-javascript` |
+| `cache-insight` | `uses-long-cache-ttl` |
+| `network-dependency-tree-insight` | `critical-request-chains`, `uses-rel-preconnect` |
+
+These IDs are the same in both: `unsized-images`, `non-composited-animations`, `bootup-time`, `mainthread-work-breakdown`, `long-tasks`, `unused-javascript`, `unused-css-rules`, `total-byte-weight`. An ID that is absent from the report means "not measured", never "passed".
+
+To rank findings, use each audit's `metricSavings` (for example `metricSavings.LCP`, in milliseconds). `overallSavingsMs` has been deprecated since Lighthouse 12.
 
 ## Metric-to-audit map
 
@@ -28,21 +52,19 @@ If `$ARGUMENTS` is empty, use Glob to find the newest file matching `./lighthous
 
 Read these diagnostic audits:
 
-- `largest-contentful-paint-element`: gets the selector of the LCP element.
-- `render-blocking-resources`: CSS or JS in `<head>` that delays first paint.
-- `uses-responsive-images`: LCP image served larger than the viewport needs.
-- `modern-image-formats`: LCP image is JPEG or PNG instead of WebP or AVIF.
-- `uses-optimized-images`: LCP image is not compressed.
-- `prioritize-lcp-image`: hero image is not preloaded or has low `fetchpriority`.
-- `server-response-time`: TTFB is above 600 ms.
+- `lcp-breakdown-insight`: the LCP element and how its time splits into server response, load delay, load duration, and render delay. Fix the largest part first.
+- `lcp-discovery-insight`: the LCP image is lazy-loaded, lacks `fetchpriority="high"`, or cannot be found in the initial HTML.
+- `render-blocking-insight`: CSS or JS in `<head>` that delays first paint.
+- `image-delivery-insight`: images that are too large for their display size, poorly compressed, or in an older format than WebP or AVIF.
+- `document-latency-insight`: slow server response, redirects, or missing text compression. As a rough field target, [TTFB should be 0.8 s or less](https://web.dev/articles/ttfb).
 
 ### CLS (cumulative-layout-shift)
 
 Read these diagnostic audits:
 
-- `layout-shifts`: lists the elements that shifted, with shift scores.
+- `cls-culprits-insight`: lists the shifts and their likely causes, such as unsized images, injected iframes, or web fonts.
 - `unsized-images`: images without `width` and `height` attributes.
-- `font-display`: fonts without `font-display: swap` cause FOIT shifts.
+- `font-display-insight`: fonts that hide text while loading. Note that `font-display: swap` fixes invisible text but can itself shift layout; match the fallback font's metrics to limit that.
 - `non-composited-animations`: animations that shift layout instead of running on the compositor.
 
 ### INP (interaction-to-next-paint)
@@ -51,7 +73,8 @@ INP is a field metric. Lighthouse navigation runs often do not produce an INP va
 
 - `bootup-time`: time spent parsing and executing JS.
 - `mainthread-work-breakdown`: time categories (script evaluation, style, layout, paint).
-- `third-party-summary`: third-party scripts and their blocking time.
+- `third-parties-insight`: third-party scripts and their main-thread time.
+- `inp-breakdown-insight`: how the slowest interaction splits into input delay, processing, and presentation delay (timespan runs only).
 - `long-tasks`: tasks longer than 50 ms.
 
 If the INP audit is missing from the report, say so and recommend measuring INP in production with the `web-vitals` JS library or CrUX.
@@ -64,8 +87,8 @@ Read these diagnostic audits:
 - `bootup-time`
 - `unused-javascript`: JS delivered but not executed.
 - `unused-css-rules`: CSS delivered but not applied.
-- `duplicated-javascript`: modules included more than once.
-- `legacy-javascript`: ES5 bundles shipped to modern browsers.
+- `duplicated-javascript-insight`: modules included more than once.
+- `legacy-javascript-insight`: polyfills and transforms modern browsers do not need.
 
 ### TTI (interactive)
 
@@ -82,7 +105,7 @@ Failing metrics: LCP 3.9 s [warn], TBT 780 ms [fail], INP 420 ms [warn]
 Priority 1: TBT 780 ms [fail]
 Main cause: 1.9 s of main-thread script evaluation from third-party scripts.
 Fixes:
-- Defer analytics.vendor.com/loader.js (blocks 420 ms). Load after `load` event or use `async`.
+- Defer analytics.vendor.com/loader.js (blocks 420 ms). Load it after the `load` event or with `defer`.
 - Remove duplicated lodash (saves 84 KB, 180 ms on low-end mobile). See bundle-analyze.
 - Drop legacy ES5 bundles for modern browsers (saves 120 ms). Configure target to `es2020` in your bundler.
 
@@ -90,7 +113,7 @@ Priority 2: LCP 3.9 s [warn]
 LCP element: <img src="/hero.jpg"> in the first fold.
 Fixes:
 - Serve the hero as AVIF or WebP (saves 240 KB, 0.6 s on 3G).
-- Add `<link rel="preload" as="image" href="/hero.avif">` to the HTML head.
+- Add `fetchpriority="high"` to the `<img>`. Preload it only if it is not in the initial HTML.
 - Add explicit `width` and `height` to the `<img>` tag to reserve layout.
 
 Priority 3: INP 420 ms [warn]

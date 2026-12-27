@@ -4,6 +4,28 @@ All notable changes to this plugin are documented here.
 
 The format is based on Keep a Changelog, and this plugin uses semantic versioning.
 
+## [1.2.0] - 2026-12-27
+
+### Changed
+
+- Lighthouse is pinned to 13.9.1 (was 12.8.2). Lighthouse 13 needs Node 22.19 or later, so audits now do too.
+- `vitals-diagnose` and `vitals-interpreter` read the insight audits that replaced the older ones in Lighthouse 13. A version table keeps Lighthouse 12 reports readable.
+- Findings are ranked by `metricSavings`, because `overallSavingsMs` is deprecated.
+- TBT has separate desktop thresholds (150 ms and 350 ms).
+- `bundle-analyze` and the bundler reference cover Next.js 16 with Turbopack and Vite 8 with Rolldown.
+- `image-audit` asks for `fetchpriority="high"` on a hero image that is in the HTML, and for a preload only when it is not. It accepts `preload` on the Next.js 16 `<Image>`.
+- Lighthouse CI is pinned to 0.18.0 and `serve` to 14.2.8.
+
+### Fixed
+
+- `budget-generate` wrote a Lighthouse CI config whose budgets were never enforced. Lighthouse 12 removed `budgetPath`; the config now uses `assert.budgetsFile`.
+- `doctor` no longer suggests that Lighthouse brings its own Chrome.
+- `bundle-analyze` no longer suggests `--legacy-peer-deps` as a fix for duplicate packages.
+
+### Added
+
+- Tests that check pinned versions, audit IDs, and the Lighthouse CI examples.
+
 ## [1.1.0] - 2026-07-28
 
 ### Added

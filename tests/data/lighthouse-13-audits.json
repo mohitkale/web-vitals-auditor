@@ -1,0 +1,10 @@
+{
+  "source": "https://github.com/GoogleChrome/lighthouse/blob/v13.9.1/core/config/default-config.js",
+  "performanceAudits": [
+    "first-contentful-paint", "largest-contentful-paint", "total-blocking-time", "cumulative-layout-shift", "speed-index", "interaction-to-next-paint",
+    "cache-insight", "cls-culprits-insight", "document-latency-insight", "dom-size-insight", "duplicated-javascript-insight", "font-display-insight", "forced-reflow-insight", "image-delivery-insight", "inp-breakdown-insight", "lcp-breakdown-insight", "lcp-discovery-insight", "legacy-javascript-insight", "modern-http-insight", "network-dependency-tree-insight", "render-blocking-insight", "third-parties-insight", "viewport-insight",
+    "interactive", "max-potential-fid",
+    "unminified-css", "unminified-javascript", "unused-css-rules", "unused-javascript", "total-byte-weight", "user-timings", "bootup-time", "mainthread-work-breakdown", "long-tasks", "non-composited-animations", "unsized-images", "bf-cache",
+    "network-requests", "network-rtt", "network-server-latency", "main-thread-tasks", "diagnostics", "metrics", "screenshot-thumbnails", "final-screenshot", "script-treemap-data", "resource-summary", "redirects", "server-response-time", "layout-shifts"
+  ]
+}

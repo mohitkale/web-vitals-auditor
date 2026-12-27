@@ -45,7 +45,7 @@ Same as `/web-vitals-auditor:image-audit ./src` (or `./`). Scans HTML, JSX, TSX,
 
 ### Step 6: Font audit (from `font-audit`)
 
-Same as `/web-vitals-auditor:font-audit ./src` (or `./`). Detects missing `font-display: swap`, synchronous CSS loads, unused weights.
+Same as `/web-vitals-auditor:font-audit ./src` (or `./`). Detects missing `font-display`, synchronous CSS loads, unused weights.
 
 ## Output format
 
@@ -57,8 +57,8 @@ Build dir:  ./.next  (Next.js detected)
 
 Environment
 -----------
-Node:            20.14.0
-Lighthouse:      12.8.2 (via npx)
+Node:            24.18.1
+Lighthouse:      13.9.1 (via npx)
 Chrome:          system 128.0.6613.120
 
 Lighthouse results
@@ -69,7 +69,7 @@ Mobile   Perf 58   LCP 3.9s [warn]  CLS 0.18 [warn]  INP n/a  TBT 780ms [fail]  
 Top mobile fixes (prioritized by distance from pass)
 ----------------------------------------------------
 1. TBT 780ms [fail, 580ms over]: main-thread work dominated by one script. Split ./.next/static/chunks/main-<hash>.js (see bundle findings).
-2. LCP 3.9s [warn, 1.4s over]: hero image /_next/image?url=/hero.png loads at position 1 without preload. Add rel=preload in <Head>.
+2. LCP 3.9s [warn, 1.4s over]: hero image /_next/image?url=/hero.png loads at position 1 without preload. Set preload on the Next.js 16 <Image> (priority on Next.js 15 and older).
 3. CLS 0.18 [warn, 0.08 over]: hero section height not reserved. Add width/height or aspect-ratio to the hero image.
 
 Bundle findings

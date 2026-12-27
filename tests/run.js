@@ -73,7 +73,7 @@ const postToolCases = [
   },
   {
     name: "lighthouse command with report path",
-    input: { tool_name: "Bash", tool_input: { command: "npx --yes lighthouse@12.8.2 https://example.com --output-path=./audit.json" } },
+    input: { tool_name: "Bash", tool_input: { command: "npx --yes lighthouse@13.9.1 https://example.com --output-path=./audit.json" } },
     expected: "/web-vitals-auditor:vitals-diagnose ./audit.json"
   },
   {
@@ -128,6 +128,44 @@ for (const testCase of postToolCases) {
     fail++;
   }
 }
+
+const ROOT = path.join(__dirname, "..");
+const read = rel => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const filesIn = dir => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap(e =>
+  e.isDirectory() ? filesIn(path.join(dir, e.name)) : [path.join(dir, e.name)]);
+const shipped = ["README.md", ...["agents", "commands", "hooks", "reference", "skills"].flatMap(filesIn)];
+
+function check(name, problems) {
+  if (problems.length === 0) {
+    console.log(`PASS advice ${name}`);
+    pass++;
+  } else {
+    console.log(`FAIL advice ${name}: ${problems.join("; ")}`);
+    fail++;
+  }
+}
+
+for (const tool of ["lighthouse", "@lhci/cli", "serve"]) {
+  const pins = new Set(shipped.flatMap(f =>
+    [...read(f).matchAll(new RegExp(`(?:^|[\\s\`])${tool}@(\\d[\\d.]*\\d)`, "g"))].map(m => m[1])));
+  check(`${tool} is pinned to one version`, pins.size === 1 ? [] : [`found ${[...pins].join(", ") || "none"}`]);
+}
+
+const current = new Set(JSON.parse(read("tests/data/lighthouse-13-audits.json")).performanceAudits);
+const diagnose = read("skills/vitals-diagnose/SKILL.md");
+const [, mapping = ""] = diagnose.split("## Audit IDs by Lighthouse version");
+const mapped = [...mapping.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map(m => m[1]);
+const bullets = [...diagnose.split("## Metric-to-audit map")[1].matchAll(/^- `([a-z0-9-]+)`/gm)].map(m => m[1]);
+check("vitals-diagnose uses audit IDs that Lighthouse 13 reports",
+  mapped.length && bullets.length ? [...mapped, ...bullets].filter(id => !current.has(id)) : ["no audit IDs found"]);
+
+const configs = [...read("skills/budget-generate/SKILL.md").matchAll(/```json\n([\s\S]*?)```/g)].map(m => JSON.parse(m[1]));
+const ciConfigs = configs.filter(c => c.ci);
+check("Lighthouse CI examples enforce the budget", [
+  ...(ciConfigs.some(c => c.ci.assert.budgetsFile) ? [] : ["no example uses assert.budgetsFile"]),
+  ...ciConfigs.filter(c => c.ci.collect?.settings?.budgetPath).map(() => "budgetPath was removed in Lighthouse 12"),
+  ...ciConfigs.filter(c => c.ci.assert.budgetsFile && c.ci.assert.assertions).map(() => "budgetsFile cannot be combined with assertions")
+]);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);

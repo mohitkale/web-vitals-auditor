@@ -7,7 +7,9 @@ allowed-tools: Read Write Edit Glob
 
 # Generate a performance-budget.json for Lighthouse CI
 
-Write a `performance-budget.json` at the project root with budgets tuned for the site type. The file is consumed by Lighthouse CI (`lhci autorun`) or by the Lighthouse CLI via `--budget-path`.
+Write a `performance-budget.json` at the project root with budgets tuned for the site type. The file is enforced by Lighthouse CI through `assert.budgetsFile`.
+
+The Lighthouse CLI itself no longer reads budgets: [Lighthouse 12 removed them](https://github.com/GoogleChrome/lighthouse/releases/tag/v12.0.0), so `--budget-path` and the `budgetPath` setting enforce nothing. If you find either one in the project, tell the user and move the budget to `assert.budgetsFile`.
 
 ## Inputs
 
@@ -153,15 +155,10 @@ A minimal `.lighthouserc.json` that consumes this file:
   "ci": {
     "collect": {
       "url": ["http://localhost:3000/"],
-      "numberOfRuns": 3,
-      "settings": {
-        "budgetPath": "./performance-budget.json"
-      }
+      "numberOfRuns": 3
     },
     "assert": {
-      "assertions": {
-        "categories:performance": ["error", { "minScore": 0.9 }]
-      }
+      "budgetsFile": "./performance-budget.json"
     },
     "upload": {
       "target": "temporary-public-storage"
@@ -173,8 +170,28 @@ A minimal `.lighthouserc.json` that consumes this file:
 Run it in CI:
 
 ```bash
-npx --yes @lhci/cli@0.15.1 autorun
+npx --yes @lhci/cli@0.18.0 autorun
 ```
+
+Lighthouse CI 0.18 needs Node 22.19 or later.
+
+`budgetsFile` [cannot be combined](https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs/configuration.md#budgetsfile) with `assertions`, `assertMatrix`, or `preset`. To also require a minimum score, drop `budgetsFile` and write everything as assertions. Sizes are then in bytes, not kilobytes:
+
+```json
+{
+  "ci": {
+    "assert": {
+      "assertions": {
+        "categories:performance": ["error", { "minScore": 0.9 }],
+        "largest-contentful-paint": ["error", { "maxNumericValue": 2500 }],
+        "resource-summary:script:size": ["error", { "maxNumericValue": 174080 }]
+      }
+    }
+  }
+}
+```
+
+`temporary-public-storage` makes the report readable by anyone with the link. For a private site, use `"target": "filesystem"` or your own Lighthouse CI server.
 
 ## Example
 
@@ -198,4 +215,4 @@ Steps taken:
 - Do not pick budgets without a site-type. Different sites have different floors.
 - Do not put `interaction-to-next-paint` in `timings`. INP is a field metric from real users (CrUX); Lighthouse does not accept it as a lab budget timing. Use the CWV thresholds in the `vitals-diagnose` skill instead.
 - The full valid `resourceType` enum is `document`, `script`, `stylesheet`, `image`, `font`, `media`, `other`, `third-party`, `total`. The default budgets above omit `media` and `other` because most sites do not need them; add them if you ship video or miscellaneous downloads.
-- The full valid `timings` metric enum is `first-contentful-paint`, `largest-contentful-paint`, `speed-index`, `interactive`, `total-blocking-time`, `cumulative-layout-shift`, `max-potential-fid`, `first-meaningful-paint`, `first-cpu-idle`, `estimated-input-latency`. The last four are deprecated; prefer the first six.
+- The full valid `timings` metric enum is `first-contentful-paint`, `largest-contentful-paint`, `speed-index`, `interactive`, `total-blocking-time`, `cumulative-layout-shift`, `max-potential-fid`, `first-meaningful-paint`. Avoid the last two: Lighthouse 13 no longer reports `first-meaningful-paint`, and FID is no longer a Core Web Vital.

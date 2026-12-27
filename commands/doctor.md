@@ -17,30 +17,30 @@ npm --version 2>&1
 npx --version 2>&1
 ```
 
-Require Node 18 or later. If Node is missing, nothing else in this plugin will run.
+Require Node 22.19 or later for Lighthouse audits: Lighthouse 13 does not support older versions. If Node is older, say so and suggest the current LTS release. The static checks (`bundle-analyze` source greps, `image-audit`, `font-audit`) and reading an existing report still work without it.
 
-2. Lighthouse (pinned to 12.8.2 by the plugin; this step only confirms npx can fetch it):
+2. Lighthouse (pinned to 13.9.1 by the plugin; this step only confirms npx can fetch it):
 
 ```bash
-npx --yes lighthouse@12.8.2 --version 2>&1
+npx --yes lighthouse@13.9.1 --version 2>&1
 ```
 
 This downloads the package on first run, so it may take 10 to 30 seconds. Report the printed version.
 
-3. Chrome or Chromium (Lighthouse needs a Chromium browser; lighthouse CLI will use `puppeteer` bundled Chrome if nothing is on PATH):
+3. Chrome or Chromium (the Lighthouse CLI launches a Chrome that is already installed; it does not download one):
 
 ```bash
 google-chrome --version 2>&1 || chrome --version 2>&1 || chromium --version 2>&1
 ```
 
-If no system Chrome or Chromium is available, report that Lighthouse cannot run until a supported Chrome/Chromium binary is installed or explicitly configured. The Lighthouse npm package does not guarantee a bundled browser.
+If no system Chrome or Chromium is on `PATH`, check the usual install location too (on macOS, `/Applications/Google Chrome.app`). If there is none, report that Lighthouse cannot run until a supported Chrome/Chromium binary is installed or explicitly configured. Set `CHROME_PATH` to point Lighthouse at a specific binary.
 
 4. Bundler configs in cwd (Read or Glob the following and report which ones exist):
    - `next.config.js`, `next.config.mjs`, `next.config.ts`
    - `vite.config.js`, `vite.config.ts`
    - `nuxt.config.js`, `nuxt.config.ts`
    - `webpack.config.js`, `webpack.config.cjs`, `webpack.config.ts`
-   - `rollup.config.js`, `rollup.config.mjs`
+   - `rollup.config.js`, `rollup.config.mjs`, `rolldown.config.js`, `rolldown.config.ts`
    - `astro.config.mjs`
 
 5. Performance budget or CI config in cwd:
@@ -52,10 +52,10 @@ If no system Chrome or Chromium is available, report that Lighthouse cannot run 
 ```
 Performance audit environment
 -----------------------------
-Node:             v20.14.0
-npm:              10.8.1
-Lighthouse:       12.8.2 (cached by npx)
-Chrome:           system Chrome 128.0.6613.120 (or "bundled Chromium will be used")
+Node:             v24.18.1 (Lighthouse needs 22.19 or later)
+npm:              11.6.2
+Lighthouse:       13.9.1 (cached by npx)
+Chrome:           system Chrome found (or "not found, audits cannot run")
 Bundler:          Next.js (next.config.mjs)
 Budget:           performance-budget.json present
 
