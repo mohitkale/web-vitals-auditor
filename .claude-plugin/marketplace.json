@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Practical Lighthouse, Core Web Vitals, bundle, image, and font audit workflows for Claude Code.",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "plugins": [
     {
       "name": "web-vitals-auditor",
       "source": "./",
-      "description": "Evidence-led Lighthouse, Core Web Vitals, bundle, image, and font audits for faster web releases.",
-      "version": "1.2.0",
+      "description": "Lighthouse and Core Web Vitals audits, before-and-after reports for pull requests, and bundle, image, and font checks.",
+      "version": "1.3.0",
       "author": {
         "name": "Web Vitals Auditor contributors"
       },

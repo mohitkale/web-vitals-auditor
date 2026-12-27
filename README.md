@@ -52,6 +52,7 @@ Use it before a release, after a performance regression, or when a page feels sl
 |---|---|---|
 | A slow page or falling Lighthouse score | `lighthouse-audit` | Mobile and desktop baseline with saved evidence |
 | A Lighthouse JSON report | `vitals-diagnose` | Ranked fixes tied to report audits |
+| A pull request that should make a page faster | `compare-reports` | A before-and-after table that separates real changes from noise |
 | A suspiciously large build | `bundle-analyze` | Duplicate and oversized dependency leads |
 | LCP or CLS issues around media | `image-audit` | Missing dimensions, modern formats, lazy-loading, preload leads |
 | Text flash or render blocking | `font-audit` | `font-display`, loading, weight, and format leads |
@@ -74,7 +75,7 @@ Restart Claude Code, then enter `/plugin` to confirm it is enabled.
 Download the release asset, then point Claude Code at it. The same command works on macOS, Windows (PowerShell, Git Bash, or WSL), and Linux; change the path for your download folder.
 
 ```bash
-claude --plugin-dir "/path/to/web-vitals-auditor-v1.2.0.zip"
+claude --plugin-dir "/path/to/web-vitals-auditor-v1.3.0.zip"
 ```
 
 For an unpacked source folder instead:
@@ -88,7 +89,7 @@ claude --plugin-dir "/path/to/web-vitals-auditor"
 ### Windows notes
 
 - Install and run Claude Code in a supported shell. Anthropic documents Windows support through WSL or Git Bash.
-- Use a quoted Windows path in PowerShell, for example: `claude --plugin-dir "C:\Users\you\Downloads\web-vitals-auditor-v1.2.0.zip"`.
+- Use a quoted Windows path in PowerShell, for example: `claude --plugin-dir "C:\Users\you\Downloads\web-vitals-auditor-v1.3.0.zip"`.
 - For local audits, Chrome or Chromium must be available to Lighthouse, and Node.js 22.19+ must be on `PATH`.
 
 ### macOS notes
@@ -120,6 +121,7 @@ The audit never crawls beyond the URL you provide. Run it against a production b
 | `/web-vitals-auditor:doctor` | Before the first audit | Confirms Node, Lighthouse, Chrome/Chromium, and framework markers |
 | `/web-vitals-auditor:lighthouse-audit <url>` | A page-level baseline | One desktop and one mobile JSON report with an actionable summary |
 | `/web-vitals-auditor:vitals-diagnose <report>` | Deciding what to fix | Evidence-led priority list from the Lighthouse report |
+| `/web-vitals-auditor:compare-reports --before <reports> --after <reports>` | Proving a fix in a pull request | A Markdown table of what got better, worse, or did not clearly change |
 | `/web-vitals-auditor:serve-audit <static-build-dir>` | A static production build | Serves a short-lived local preview, audits it, then stops it |
 | `/web-vitals-auditor:bundle-analyze <build-dir>` | JavaScript bloat | Leads for duplicates, large packages, and tree-shaking misses |
 | `/web-vitals-auditor:image-audit [source-dir]` | LCP and CLS image risks | File and line-level image delivery checks |
@@ -142,6 +144,29 @@ This is a run against [mohitkale.github.io](https://mohitkale.github.io/) on 27 
 | Mobile | 100 | 1.8 s | 0.002 | 0 ms | 1.1 s |
 
 The score is perfect, and the report still finds work worth doing: about 853 KiB of images could shrink with WebP or AVIF (an estimated 450 ms of mobile LCP), and six files have short cache lifetimes. These numbers were recorded with Lighthouse 12.8.2, the version cached on the test machine, not the 13.9.1 that the plugin now pins.
+
+## Prove a fix in a pull request
+
+Save 3 to 5 reports before your change and 3 to 5 after, then run:
+
+```text
+/web-vitals-auditor:compare-reports --before before-1.json before-2.json before-3.json --after after-1.json after-2.json after-3.json
+```
+
+You get Markdown to paste into the pull request. This one is real, shortened, and comes from six mobile runs of [mohitkale.github.io](https://mohitkale.github.io/) with **nothing changed** in between:
+
+> **No clear change.**
+>
+> | Metric | Before | After | Change | Result |
+> |---|---|---|---|---|
+> | Performance score | 100 | 100 (98 to 100) | 0 | No clear change |
+> | LCP | 1.1 s (1.1 s to 1.8 s) | 1.4 s (1.1 s to 1.8 s) | +252 ms | No clear change |
+> | CLS | 0.002 (0.000 to 0.002) | 0.000 | -0.002 | No clear change |
+> | TBT | 0 ms (0 ms to 12 ms) | 87 ms (0 ms to 148 ms) | +87 ms | No clear change |
+> | FCP | 1.1 s | 1.1 s (1.1 s to 1.4 s) | -3 ms | No clear change |
+> | Total transfer | 1,095 KiB | 1,095 KiB | 0 | No clear change |
+
+LCP and TBT moved between runs even though the page was the same, so the report does not claim a change. A change counts as better or worse only when there are at least 3 runs per side and their ranges do not overlap.
 
 ## What a slow page looks like
 

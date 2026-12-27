@@ -4,6 +4,13 @@ All notable changes to this plugin are documented here.
 
 The format is based on Keep a Changelog, and this plugin uses semantic versioning.
 
+## [1.3.0] - 2026-12-27
+
+### Added
+
+- Skill `compare-reports`: compares Lighthouse reports from before and after a change and writes a Markdown table for a pull request. It uses medians, calls a change better or worse only with 3 or more runs per side and ranges that do not overlap, and removes query strings from URLs.
+- Fixture tests for the comparison script.
+
 ## [1.2.0] - 2026-12-27
 
 ### Changed
