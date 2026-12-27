@@ -48,16 +48,18 @@ npx --yes lighthouse@13.9.1 "http://localhost:<port>/" \
   --preset=desktop \
   --output=json \
   --output-path=./lighthouse-desktop-<ts>.json \
-  --chrome-flags="--headless=new --no-sandbox" \
+  --chrome-flags="--headless=new" \
   --quiet
 
 npx --yes lighthouse@13.9.1 "http://localhost:<port>/" \
   --form-factor=mobile \
   --output=json \
   --output-path=./lighthouse-mobile-<ts>.json \
-  --chrome-flags="--headless=new --no-sandbox" \
+  --chrome-flags="--headless=new" \
   --quiet
 ```
+
+Keep Chrome's sandbox on. If Chrome fails with a sandbox error in a container, follow "If Chrome does not start" in the `lighthouse-audit` skill.
 
 6. Stop the static server:
 

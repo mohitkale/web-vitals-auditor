@@ -37,7 +37,7 @@ Same as `/web-vitals-auditor:vitals-diagnose ./lighthouse-mobile-<ts>.json`. Pro
 
 Same as `/web-vitals-auditor:bundle-analyze <build-dir>`. Reports duplicate deps, oversized packages, missed tree-shaking, dead code.
 
-Cross-reference heavy packages against `reference/bundler-optimizations.md` for library-specific fixes.
+Cross-reference heavy packages against `${CLAUDE_PLUGIN_ROOT}/skills/bundle-analyze/references/bundler-optimizations.md` for library-specific fixes.
 
 ### Step 5: Image audit (from `image-audit`)
 
@@ -98,7 +98,7 @@ Suggested next steps, in priority order
 
 Reference
 ---------
-For library-specific bundle fixes, see `reference/bundler-optimizations.md`.
+For library-specific bundle fixes, see the `bundle-analyze` skill.
 ```
 
 ## Do not

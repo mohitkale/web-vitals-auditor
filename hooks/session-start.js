@@ -14,7 +14,7 @@ function isDir(rel) {
 const findings = [];
 
 if (has("lighthouserc.json") || has("lighthouserc.js") || has(".lighthouserc.json") || has(".lighthouserc.js")) {
-  findings.push("- Lighthouse CI config detected. Use `/web-vitals-auditor:lighthouse-audit <url>` for a one-off audit, or `/web-vitals-auditor:budget-generate` to refresh the budget file.");
+  findings.push("- Lighthouse CI config detected. Use `/web-vitals-auditor:lighthouse-audit <url>` for a one-off audit, or `/web-vitals-auditor:performance-budget` to refresh the budget file.");
 }
 
 if (has("performance-budget.json")) {

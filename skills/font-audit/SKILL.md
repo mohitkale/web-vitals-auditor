@@ -1,7 +1,6 @@
 ---
 name: font-audit
 description: Detect font-loading issues. Use this when the user asks to audit fonts, check for FOIT or FOUT, fix font-display issues, find synchronous font loads in CSS, or audit how many font weights are loaded. Scans CSS, HTML, JSX, TSX, and Vue files.
-argument-hint: "[source-dir]"
 allowed-tools: Read Grep Glob
 ---
 
@@ -11,7 +10,7 @@ Scan the codebase for common font-loading antipatterns: missing `font-display: s
 
 ## Inputs
 
-`$ARGUMENTS` is the source directory. Defaults to `./src` if it exists, otherwise `./`.
+Scan the source directory the user names. The default is `./src` if it exists, otherwise `./`.
 
 ## File types to scan
 
@@ -34,7 +33,7 @@ Find every `@font-face` block. For each, check if it contains `font-display:`. I
 
 Also flag blocks using `font-display: block`, which is equivalent to FOIT (invisible text while loading).
 
-Grep pattern: `@font-face`. Capture the block (multiline, until closing `}`), then look for `font-display:`.
+Search for `@font-face`. Capture the block (multiline, until closing `}`), then look for `font-display:`.
 
 Severity: fail. FOIT causes invisible text and hurts LCP for text-led pages.
 
@@ -44,7 +43,7 @@ Fix: add `font-display: swap;` to each `@font-face` block. Or use `font-display:
 
 Find `@import url(...)` or `<link rel="stylesheet" href="...fonts...">` lines that load font CSS synchronously. These block render.
 
-Grep patterns:
+Search for:
 
 - `@import url("https://fonts.googleapis.com`
 - `<link rel="stylesheet" href="https://fonts.googleapis.com`
@@ -58,7 +57,7 @@ Fix for Google Fonts: add `preconnect` and load the stylesheet with `media="prin
 
 For each font family, list the weights loaded (`font-weight: <n>` in `@font-face` or `&family=<font>:wght@300;400;500;600;700` in a Google Fonts URL).
 
-Then grep the source for `font-weight: <n>` usages. If a loaded weight is never used, flag it.
+Then search the source for `font-weight: <n>` usages. If a loaded weight is never used, flag it.
 
 Severity: warn.
 
@@ -109,18 +108,14 @@ Summary: 3 fail, 5 warn, 1 info.
 
 ## Example
 
-User input:
-
-```
-/web-vitals-auditor:font-audit ./src
-```
+The user asks: "Check how our fonts load."
 
 Steps taken:
 
-1. Glob for CSS, SCSS, and component files under `./src`.
+1. Find the CSS, SCSS, and component files under `./src`.
 2. Extract every `@font-face` block. Check each for `font-display:`.
-3. Grep for `@import url(...)` and `<link rel="stylesheet"` that point to font hosts.
-4. For each family loaded, list weights. Then grep for usages of those weights.
+3. Search for `@import url(...)` and `<link rel="stylesheet"` that point to font hosts.
+4. For each family loaded, list weights. Then search for usages of those weights.
 5. Flag non-woff2 font files.
 6. Print the grouped report.
 

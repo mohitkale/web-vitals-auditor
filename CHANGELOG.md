@@ -4,6 +4,23 @@ All notable changes to this plugin are documented here.
 
 The format is based on Keep a Changelog, and this plugin uses semantic versioning.
 
+## [1.4.0] - 2026-12-27
+
+### Added
+
+- The skills now work in other agents that read the [Agent Skills](https://agentskills.io) format. Install them with `npx skills add mohitkale/web-vitals-auditor`.
+- A portable `plugin.json`, and tests that check every skill against the format and run its script from a copy of the skill folder alone.
+
+### Changed
+
+- Two skills have clearer names, because some agents choose a skill by its name alone: `compare-reports` is now `compare-lighthouse-reports`, and `budget-generate` is now `performance-budget`. The old Claude Code commands still work.
+- Scripts and reference files moved into the skills that use them. If you ran `scripts/compare-reports.js` directly, it is now `skills/compare-lighthouse-reports/scripts/compare-reports.js`.
+- Claude Code now asks before it runs the comparison script. The rule that skipped this question used a path that only works in Claude Code.
+
+### Security
+
+- Lighthouse audits no longer turn off Chrome's sandbox by default. The skill explains when a container needs that.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added
