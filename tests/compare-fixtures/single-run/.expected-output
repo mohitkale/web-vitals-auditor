@@ -1,0 +1,5 @@
+exit 0
+**Not enough runs to call a change.**
+| LCP | 3.9 s | 2.1 s | -1.8 s | Not enough runs |
+Use at least 3 runs per side
+!Now passing

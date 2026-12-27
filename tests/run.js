@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 const { spawnSync } = require("child_process");
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 
 const SESSION_START_HOOK = path.join(__dirname, "..", "hooks", "session-start.js");
@@ -130,6 +131,34 @@ for (const testCase of postToolCases) {
 }
 
 const ROOT = path.join(__dirname, "..");
+const COMPARE = path.join(ROOT, "scripts", "compare-reports.js");
+const COMPARE_FIXTURES = path.join(__dirname, "compare-fixtures");
+
+// In .expected-output, the first line is the exit code, "!" means the text must be absent.
+for (const name of fs.readdirSync(COMPARE_FIXTURES)) {
+  const dir = path.join(COMPARE_FIXTURES, name);
+  const sides = JSON.parse(fs.readFileSync(path.join(dir, "reports.json"), "utf8"));
+  const [exit, ...expected] = fs.readFileSync(path.join(dir, ".expected-output"), "utf8").trim().split("\n");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "compare-reports-"));
+  const args = ["before", "after"].flatMap(side => [`--${side}`, ...sides[side].map((report, i) => {
+    const file = path.join(tmp, `${side}-${i + 1}.json`);
+    fs.writeFileSync(file, JSON.stringify(report));
+    return file;
+  })]);
+  const result = spawnSync(process.execPath, [COMPARE, ...args], { encoding: "utf8" });
+  fs.rmSync(tmp, { recursive: true });
+  const output = result.stdout + result.stderr;
+  const problems = expected.filter(line => line.startsWith("!") ? output.includes(line.slice(1)) : !output.includes(line));
+  if (`exit ${result.status}` !== exit) problems.unshift(`expected ${exit}, got exit ${result.status}`);
+  if (problems.length === 0) {
+    console.log(`PASS compare-reports ${name}`);
+    pass++;
+  } else {
+    console.log(`FAIL compare-reports ${name}: ${problems.join("; ")}\n${output}`);
+    fail++;
+  }
+}
+
 const read = rel => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const filesIn = dir => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? filesIn(path.join(dir, e.name)) : [path.join(dir, e.name)]);

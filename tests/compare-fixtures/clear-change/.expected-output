@@ -1,0 +1,6 @@
+exit 0
+**Better:** Performance score, LCP, Total transfer, Images. **Worse:** CLS.
+| LCP | 3.9 s (3.8 s to 4.0 s) | 2.1 s (2.0 s to 2.2 s) | -1.8 s | Better |
+| CLS | 0.020 | 0.200 (0.190 to 0.210) | +0.180 | Worse |
+| JavaScript | 150 KiB | 150 KiB | 0 | No clear change |
+**Now passing:** `image-delivery-insight`
