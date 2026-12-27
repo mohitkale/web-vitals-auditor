@@ -9,9 +9,9 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "20"
 
@@ -62,7 +62,7 @@ jobs:
 
       - name: Scripts pass syntax check
         run: |
-          for f in hooks/*.js scripts/*.js; do
+          for f in hooks/*.js skills/*/scripts/*.js; do
             [ -f "$f" ] || continue
             node -c "$f" || { echo "FAIL: $f syntax error"; exit 1; }
           done

@@ -1,7 +1,6 @@
 ---
 name: bundle-analyze
 description: Analyze a Webpack, Turbopack, Vite, Rolldown, or Rollup build output for duplicated dependencies, unexpectedly large packages (lodash, moment, polyfills), and missing tree-shaking. Use this when the user asks to analyze a bundle, find what is bloating the bundle, check for duplicates, or reduce JS size.
-argument-hint: "[build-output-dir]"
 allowed-tools: Bash(npx --yes source-map-explorer@2.5.3 *) Bash(npx --yes vite-bundle-visualizer@1.2.1 *) Bash(npx next analyze *) Read Grep Glob
 ---
 
@@ -11,18 +10,18 @@ Inspect the compiled output of a Webpack, Turbopack, Vite, Rolldown, or Rollup b
 
 ## Inputs
 
-`$ARGUMENTS` is the build output directory. Defaults:
+The user may name the build output directory. Defaults:
 
 - Vite: `./dist`
 - Webpack (CRA, Next export): `./build` or `./dist`
 - Rollup: `./dist`
 - Next.js (app router): `./.next`
 
-If `$ARGUMENTS` is empty, detect the build tool and default output:
+If they did not name one, detect the build tool and default output:
 
-1. Glob for `vite.config.*`. If present, bundler is Vite. Vite 8 bundles with Rolldown; Vite 7 and older use Rollup.
-2. Glob for `webpack.config.*` or `craco.config.*`. If present, bundler is Webpack.
-3. Glob for `rollup.config.*`. If present, bundler is Rollup.
+1. Look for `vite.config.*`. If present, bundler is Vite. Vite 8 bundles with Rolldown; Vite 7 and older use Rollup.
+2. Look for `webpack.config.*` or `craco.config.*`. If present, bundler is Webpack.
+3. Look for `rollup.config.*`. If present, bundler is Rollup.
 4. Read `package.json`. If `next` is in dependencies, bundler is Next.js. Version 16 builds with Turbopack by default (`next build --webpack` opts out); older versions default to Webpack.
 
 If no bundler can be detected, ask the user.
@@ -116,10 +115,9 @@ Known offenders and their fixes:
 - CommonJS re-exports (`module.exports = require('./foo')`) defeat tree-shaking.
 - `sideEffects: true` in package.json keeps everything.
 
-Grep the source for offending patterns:
+Search the source for these patterns:
 
-```bash
-# Example patterns. Run via Grep tool, not bash.
+```text
 import _ from 'lodash'
 import \* as
 from 'moment'
@@ -156,11 +154,7 @@ Estimated savings if all fixes applied: 310 KB minified (85 KB gzipped).
 
 ## Example
 
-User input:
-
-```
-/web-vitals-auditor:bundle-analyze ./dist
-```
+The user asks: "What is making the bundle in ./dist so big?"
 
 Steps taken:
 
@@ -172,13 +166,13 @@ npx --yes source-map-explorer@2.5.3 "./dist/**/*.js" --json > bundle-report.json
 ```
 
 3. Read `bundle-report.json`. Sort bundles by size, then sort modules within each bundle.
-4. Grep the source for `import _ from 'lodash'`, `from 'moment'`, and `import \* as`.
+4. Search the source for `import _ from 'lodash'`, `from 'moment'`, and `import \* as`.
 5. Produce the structured report above.
 6. If duplicates are found, suggest exact changes to `package.json`.
 
 ## Reference
 
-When you identify a heavy package, consult `reference/bundler-optimizations.md` in the plugin root for the specific fix. It is a per-library catalog (lodash, moment, MUI, react-icons, Chart.js, D3, AWS SDK, Firebase, and more) plus framework-specific tips for Next.js, Vite, and Webpack. Read on demand only when a specific library shows up as oversized.
+When you identify a heavy package, read `references/bundler-optimizations.md` in this skill's folder for the specific fix. It is a per-library catalog (lodash, moment, MUI, react-icons, Chart.js, D3, AWS SDK, Firebase, and more) plus framework-specific tips for Next.js, Vite, and Webpack. Read it only when a specific library shows up as oversized.
 
 ## Do not
 

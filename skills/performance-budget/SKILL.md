@@ -1,7 +1,6 @@
 ---
-name: budget-generate
+name: performance-budget
 description: Generate a performance-budget.json file for Lighthouse CI with reasonable defaults. Use this when the user asks to add performance budgets, set up Lighthouse CI budgets, enforce perf thresholds in CI, or create a budget config for their project.
-argument-hint: "[framework-or-site-type]"
 allowed-tools: Read Write Edit Glob
 ---
 
@@ -13,7 +12,7 @@ The Lighthouse CLI itself no longer reads budgets: [Lighthouse 12 removed them](
 
 ## Inputs
 
-`$ARGUMENTS` is an optional site-type hint. Examples:
+The user may name a site type:
 
 - `marketing` (static or mostly-static landing pages)
 - `blog`
@@ -21,9 +20,9 @@ The Lighthouse CLI itself no longer reads budgets: [Lighthouse 12 removed them](
 - `app` (logged-in SPA)
 - `docs`
 
-If `$ARGUMENTS` is empty, detect the site type:
+If they did not, detect the site type:
 
-1. Glob the project for `package.json`. Read `dependencies` and `devDependencies`.
+1. Find `package.json` in the project. Read `dependencies` and `devDependencies`.
    - If it includes `next`, `gatsby`, `astro`, `hugo`, or `@11ty/eleventy`, default to `marketing`.
    - If it includes `react-router-dom`, `@tanstack/react-router`, `vue-router`, or `@angular/router`, default to `app`.
    - If it includes `@docusaurus/core`, `vitepress`, or `mkdocs`, default to `docs`.
@@ -195,11 +194,7 @@ Lighthouse CI 0.18 needs Node 22.19 or later.
 
 ## Example
 
-User input:
-
-```
-/web-vitals-auditor:budget-generate app
-```
+The user asks: "Add a performance budget for our app."
 
 Steps taken:
 
@@ -213,6 +208,6 @@ Steps taken:
 - Do not silently overwrite an existing `performance-budget.json`. Always show the diff and ask.
 - Do not set `minScore` higher than 0.9 by default. Setting it at 1.0 is aspirational and breaks CI on any regression, however small.
 - Do not pick budgets without a site-type. Different sites have different floors.
-- Do not put `interaction-to-next-paint` in `timings`. INP is a field metric from real users (CrUX); Lighthouse does not accept it as a lab budget timing. Use the CWV thresholds in the `vitals-diagnose` skill instead.
+- Do not put `interaction-to-next-paint` in `timings`. INP is a field metric from real users (CrUX); Lighthouse does not accept it as a lab budget timing. Use the CWV thresholds (LCP 2.5 s, INP 200 ms, CLS 0.1) on field data instead.
 - The full valid `resourceType` enum is `document`, `script`, `stylesheet`, `image`, `font`, `media`, `other`, `third-party`, `total`. The default budgets above omit `media` and `other` because most sites do not need them; add them if you ship video or miscellaneous downloads.
 - The full valid `timings` metric enum is `first-contentful-paint`, `largest-contentful-paint`, `speed-index`, `interactive`, `total-blocking-time`, `cumulative-layout-shift`, `max-potential-fid`, `first-meaningful-paint`. Avoid the last two: Lighthouse 13 no longer reports `first-meaningful-paint`, and FID is no longer a Core Web Vital.

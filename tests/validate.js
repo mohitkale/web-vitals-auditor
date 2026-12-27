@@ -33,6 +33,7 @@ if (listing?.version !== plugin.version) {
 
 for (const relativePath of [
   "README.md",
+  "plugin.json",
   "LICENSE",
   "PRIVACY.md",
   "hooks/hooks.json",

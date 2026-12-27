@@ -1,7 +1,6 @@
 ---
 name: vitals-diagnose
 description: Interpret a Lighthouse JSON result and prioritize concrete fixes. Use this when the user has a Lighthouse report and wants to know what to fix first, or when a previous lighthouse-audit run produced warnings or failures. Maps each failed metric (LCP, CLS, INP, TBT, TTI) to its likely root causes and a specific remediation.
-argument-hint: "<path-to-lighthouse-report.json>"
 allowed-tools: Read Grep Glob
 ---
 
@@ -11,9 +10,9 @@ Read a Lighthouse JSON report, rank the failing metrics by impact, and map each 
 
 ## Inputs
 
-`$ARGUMENTS` is the path to a Lighthouse JSON report (the file produced by `--output=json`).
+You need the path of a Lighthouse JSON report (the file produced by `--output=json`).
 
-If `$ARGUMENTS` is empty, use Glob to find the newest file matching `./lighthouse-mobile-*.json` in the current directory. If none exists, ask the user for a path.
+If the user did not give one, find the newest file matching `./lighthouse-mobile-*.json` in the current directory. If none exists, ask the user for a path.
 
 ## Workflow
 
@@ -125,11 +124,7 @@ Fixes:
 
 ## Example
 
-User input:
-
-```
-/web-vitals-auditor:vitals-diagnose ./lighthouse-mobile-2026-04-17T120000.json
-```
+The user asks: "What should I fix first in ./lighthouse-mobile-2026-04-17T120000.json?"
 
 Steps taken:
 
@@ -137,7 +132,7 @@ Steps taken:
 2. Check each metric against its threshold.
 3. For every failing metric, read its diagnostic audits.
 4. Produce the grouped fix list shown above.
-5. If any fix points at a bundle problem, suggest `/web-vitals-auditor:bundle-analyze`. If it points at images, suggest `/web-vitals-auditor:image-audit`. If it points at fonts, suggest `/web-vitals-auditor:font-audit`.
+5. If any fix points at a bundle problem, offer to look at the build output next. If it points at images or fonts, offer to check those in the source. The `bundle-analyze`, `image-audit`, and `font-audit` skills do this, if they are installed.
 
 ## Do not
 

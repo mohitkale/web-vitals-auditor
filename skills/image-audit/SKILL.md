@@ -1,7 +1,6 @@
 ---
 name: image-audit
 description: Scan HTML, JSX, TSX, and Vue files for unoptimized images. Use this when the user asks to audit images, find images hurting LCP, check for missing lazy loading, find images without dimensions, or look for hero images that load too late.
-argument-hint: "[source-dir]"
 allowed-tools: Read Grep Glob
 ---
 
@@ -11,7 +10,7 @@ Scan the codebase for image usage patterns that hurt performance: missing `width
 
 ## Inputs
 
-`$ARGUMENTS` is the source directory. Defaults to `./src` if it exists, otherwise `./`.
+Scan the source directory the user names. The default is `./src` if it exists, otherwise `./`.
 
 ## File types to scan
 
@@ -24,13 +23,13 @@ Scan the codebase for image usage patterns that hurt performance: missing `width
 
 ## Detection steps
 
-Run these Grep passes. Each pass produces a finding category.
+Run these searches. Each one produces a finding category.
 
 ### 1. Missing width or height
 
 Find `<img>` tags without both `width` and `height` attributes.
 
-Grep for `<img ` and inspect each match. Report any match that does not have both `width` and `height` (or a `style` with `aspect-ratio`). For Next.js `<Image>` and similar framework components, they are safe if `width` and `height` are passed as props.
+Search for `<img ` and inspect each match. Report any match that does not have both `width` and `height` (or a `style` with `aspect-ratio`). For Next.js `<Image>` and similar framework components, they are safe if `width` and `height` are passed as props.
 
 Severity: fail. This is a direct CLS cause.
 
@@ -38,7 +37,7 @@ Severity: fail. This is a direct CLS cause.
 
 Find `<img>` or `<iframe>` tags without `loading="lazy"` or `loading="eager"`. Skip the first image on each page (likely hero, which should be eager).
 
-Grep pattern: `<img ` and `<iframe `. For each match, check for `loading=`. If absent and the match is not in the first 20 lines of a page, flag it.
+Search for `<img ` and `<iframe `. For each match, check for `loading=`. If absent and the match is not in the first 20 lines of a page, flag it.
 
 Severity: warn. Not every image needs lazy, but above-the-fold versus below-the-fold should be explicit.
 
@@ -94,16 +93,12 @@ Summary: 6 fail, 24 warn, 22 info.
 
 ## Example
 
-User input:
-
-```
-/web-vitals-auditor:image-audit ./src
-```
+The user asks: "Which images are slowing down our pages?"
 
 Steps taken:
 
-1. Glob for `*.html`, `*.jsx`, `*.tsx`, `*.vue`, `*.astro`, `*.svelte` under `./src`.
-2. For each file, run the Grep passes above.
+1. Find `*.html`, `*.jsx`, `*.tsx`, `*.vue`, `*.astro`, `*.svelte` under `./src`.
+2. For each file, run the searches above.
 3. For each finding, record the file path, line number, and the rule that fired.
 4. Print the grouped report.
 5. If more than five dimensions are missing, suggest adopting a framework `<Image>` component (Next.js `next/image`, Gatsby `gatsby-plugin-image`, Nuxt `<NuxtImg>`) which enforces dimensions.

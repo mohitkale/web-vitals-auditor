@@ -20,7 +20,7 @@ process.stdin.on("end", () => {
       notes.push("Dev-server command detected. Lighthouse results from a dev build are not representative of production; always run `/web-vitals-auditor:lighthouse-audit` against a production build or staging URL.");
     }
     if (/\blhci\s+(collect|autorun|upload)\b/.test(cmd)) {
-      notes.push("Lighthouse CI command detected. If the budget failed, `/web-vitals-auditor:budget-generate` can regenerate a reasonable baseline, and `/web-vitals-auditor:vitals-diagnose <report>` tells you which metric regressed.");
+      notes.push("Lighthouse CI command detected. If the budget failed, `/web-vitals-auditor:performance-budget` can regenerate a reasonable baseline, and `/web-vitals-auditor:vitals-diagnose <report>` tells you which metric regressed.");
     }
 
     if (notes.length > 0) {

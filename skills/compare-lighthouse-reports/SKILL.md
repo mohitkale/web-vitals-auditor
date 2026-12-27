@@ -1,8 +1,7 @@
 ---
-name: compare-reports
+name: compare-lighthouse-reports
 description: Compare Lighthouse reports from before and after a change and write a Markdown summary for a pull request. Use this when the user asks whether a change made a page faster or slower, wants before-and-after performance numbers, or needs proof of a performance fix for a pull request.
-argument-hint: "--before <report.json>... --after <report.json>..."
-allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/compare-reports.js" *) Read Glob
+allowed-tools: Read Glob
 ---
 
 # Compare Lighthouse reports from before and after a change
@@ -11,17 +10,17 @@ Turn saved Lighthouse JSON reports into a short Markdown table that can be paste
 
 ## Inputs
 
-`$ARGUMENTS` lists the report files, for example `--before before-1.json before-2.json before-3.json --after after-1.json after-2.json after-3.json`.
+The user names the report files for each side. The script takes them like this: `--before before-1.json before-2.json before-3.json --after after-1.json after-2.json after-3.json`.
 
-If either side is missing, use Glob to list `./lighthouse-*.json` and ask the user which reports belong to which side. Do not guess from file dates.
+If either side is missing, list `./lighthouse-*.json` and ask the user which reports belong to which side. Do not guess from file dates.
 
 ## Workflow
 
 1. Confirm there are reports for both sides, all for the same page and the same form factor. Compare mobile and desktop separately.
-2. Run the script:
+2. Run the script. The script is in this skill's folder. Replace `<skill-folder>` with the full path of the folder that holds this file, and run it from the user's project so that relative paths still work:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/compare-reports.js" --before <files> --after <files>
+node "<skill-folder>/scripts/compare-reports.js" --before <files> --after <files>
 ```
 
 3. Show the output unchanged, in a Markdown code block so the user can copy it.
@@ -41,7 +40,12 @@ Lighthouse results vary even when nothing changed. The Lighthouse team recommend
 
 Tell the user how to collect them. Run audits one at a time, because parallel runs slow each other down:
 
-1. On the old version, run `/web-vitals-auditor:lighthouse-audit <url>` 3 to 5 times.
+1. On the old version, run Lighthouse 3 to 5 times, either with the `lighthouse-audit` skill or with this command, using a new file name each time:
+
+```bash
+npx --yes lighthouse@13.9.1 "<url>" --form-factor=mobile --output=json --output-path=./before-1.json --chrome-flags="--headless=new" --quiet
+```
+
 2. Switch to the new version, or its preview URL, and do the same.
 3. Run this skill again with both sets.
 

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "web-vitals-auditor",
+  "version": "1.4.0",
+  "description": "Run Lighthouse audits, diagnose Core Web Vitals, compare reports before and after a change, and audit bundles, images, and fonts.",
+  "author": {
+    "name": "Web Vitals Auditor contributors"
+  },
+  "homepage": "https://github.com/mohitkale/web-vitals-auditor",
+  "repository": "https://github.com/mohitkale/web-vitals-auditor.git",
+  "license": "MIT",
+  "keywords": [
+    "performance",
+    "lighthouse",
+    "web-vitals",
+    "lcp",
+    "cls",
+    "inp",
+    "bundle",
+    "images"
+  ]
+}

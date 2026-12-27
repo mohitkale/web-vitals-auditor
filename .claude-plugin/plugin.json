@@ -1,6 +1,6 @@
 {
   "name": "web-vitals-auditor",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Run Lighthouse audits, diagnose Core Web Vitals, compare reports before and after a change, and audit bundles, images, and fonts.",
   "author": {
     "name": "Web Vitals Auditor contributors"

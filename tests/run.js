@@ -7,6 +7,7 @@ const path = require("path");
 const SESSION_START_HOOK = path.join(__dirname, "..", "hooks", "session-start.js");
 const POST_TOOL_USE_HOOK = path.join(__dirname, "..", "hooks", "post-tool-use.js");
 const FIXTURES = path.join(__dirname, "fixtures");
+const skills = require("./skills.js");
 
 const names = fs.readdirSync(FIXTURES).filter(n =>
   fs.statSync(path.join(FIXTURES, n)).isDirectory()
@@ -131,7 +132,8 @@ for (const testCase of postToolCases) {
 }
 
 const ROOT = path.join(__dirname, "..");
-const COMPARE = path.join(ROOT, "scripts", "compare-reports.js");
+// Runs from a copy of the skill folder alone, as it would in another agent.
+const COMPARE = path.join(skills.copyAlone("compare-lighthouse-reports"), "scripts", "compare-reports.js");
 const COMPARE_FIXTURES = path.join(__dirname, "compare-fixtures");
 
 // In .expected-output, the first line is the exit code, "!" means the text must be absent.
@@ -162,7 +164,7 @@ for (const name of fs.readdirSync(COMPARE_FIXTURES)) {
 const read = rel => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const filesIn = dir => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? filesIn(path.join(dir, e.name)) : [path.join(dir, e.name)]);
-const shipped = ["README.md", ...["agents", "commands", "hooks", "reference", "skills"].flatMap(filesIn)];
+const shipped = ["README.md", ...["agents", "commands", "hooks", "skills"].flatMap(filesIn)];
 
 function check(name, problems) {
   if (problems.length === 0) {
@@ -188,13 +190,18 @@ const bullets = [...diagnose.split("## Metric-to-audit map")[1].matchAll(/^- `([
 check("vitals-diagnose uses audit IDs that Lighthouse 13 reports",
   mapped.length && bullets.length ? [...mapped, ...bullets].filter(id => !current.has(id)) : ["no audit IDs found"]);
 
-const configs = [...read("skills/budget-generate/SKILL.md").matchAll(/```json\n([\s\S]*?)```/g)].map(m => JSON.parse(m[1]));
+const configs = [...read("skills/performance-budget/SKILL.md").matchAll(/```json\n([\s\S]*?)```/g)].map(m => JSON.parse(m[1]));
 const ciConfigs = configs.filter(c => c.ci);
 check("Lighthouse CI examples enforce the budget", [
   ...(ciConfigs.some(c => c.ci.assert.budgetsFile) ? [] : ["no example uses assert.budgetsFile"]),
   ...ciConfigs.filter(c => c.ci.collect?.settings?.budgetPath).map(() => "budgetPath was removed in Lighthouse 12"),
   ...ciConfigs.filter(c => c.ci.assert.budgetsFile && c.ci.assert.assertions).map(() => "budgetsFile cannot be combined with assertions")
 ]);
+
+check("Chrome keeps its sandbox by default", shipped.filter(f =>
+  /```bash\n(?:(?!```)[\s\S])*--no-sandbox/.test(read(f))).map(f => `${f} turns it off`));
+
+for (const [name, problems] of skills.checks({ plugin: "web-vitals-auditor", subject: /lighthouse|vitals|performance|bundle|image|font/ })) check(name, problems);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);

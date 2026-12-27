@@ -1,7 +1,6 @@
 ---
 name: lighthouse-audit
 description: Run Lighthouse against a URL in both desktop and mobile form factors and summarize Core Web Vitals. Use this when the user asks to audit a page, check Web Vitals, measure page speed, or score a URL against Lighthouse. Parses the JSON output and reports LCP, CLS, INP, TBT, and TTI with pass, warn, and fail thresholds. Needs Node 22.19 or later.
-argument-hint: "<url>"
 allowed-tools: Bash(npx --yes lighthouse@13.9.1 *) Read Write Grep
 ---
 
@@ -11,9 +10,9 @@ Run Lighthouse against a URL twice (desktop and mobile), save the JSON reports t
 
 ## Inputs
 
-`$ARGUMENTS` is the URL to audit. It must begin with `http://` or `https://`.
+You need the URL to audit. It must begin with `http://` or `https://`.
 
-If `$ARGUMENTS` is empty or does not look like a URL, ask the user for a URL and stop. Do not make up a default target.
+If the user did not give one, or it does not look like a URL, ask the user for a URL and stop. Do not make up a default target.
 
 ## Workflow
 
@@ -39,7 +38,7 @@ npx --yes lighthouse@13.9.1 "<url>" \
   --preset=desktop \
   --output=json \
   --output-path=./lighthouse-desktop-<ts>.json \
-  --chrome-flags="--headless=new --no-sandbox" \
+  --chrome-flags="--headless=new" \
   --quiet
 ```
 
@@ -50,11 +49,17 @@ npx --yes lighthouse@13.9.1 "<url>" \
   --form-factor=mobile \
   --output=json \
   --output-path=./lighthouse-mobile-<ts>.json \
-  --chrome-flags="--headless=new --no-sandbox" \
+  --chrome-flags="--headless=new" \
   --quiet
 ```
 
 Replace `<url>` with the target and `<ts>` with the timestamp (for example `2026-04-17T120000`).
+
+## If Chrome does not start
+
+Chrome runs pages in a sandbox, which protects the computer from harmful pages. Keep it on.
+
+The sandbox [cannot start in some places](https://pptr.dev/troubleshooting#setting-up-chrome-linux-sandbox), mainly in Linux containers or when Chrome runs as root. Only if Chrome fails with a sandbox error there, tell the user what it means, and then change the flag to `--chrome-flags="--headless=new --no-sandbox"`. Use it only for pages the user trusts. Never add it on an ordinary computer.
 
 ## Thresholds
 
@@ -93,18 +98,14 @@ Mobile
 - TTI: 6.9 s [warn]
 
 Top failures (mobile)
-1. TBT 780 ms [fail]. See vitals-diagnose for the fix list.
+1. TBT 780 ms [fail]. Likely culprit: long main-thread script work.
 2. LCP 3.9 s [warn]. Likely culprit: large hero image or render-blocking CSS.
 3. CLS 0.18 [warn]. Likely culprit: images or banners without reserved space.
 ```
 
 ## Example
 
-User input:
-
-```
-/web-vitals-auditor:lighthouse-audit https://example.com
-```
+The user asks: "How fast is https://example.com?"
 
 Steps taken:
 
@@ -117,7 +118,7 @@ npx --yes lighthouse@13.9.1 "https://example.com" \
   --preset=desktop \
   --output=json \
   --output-path=./lighthouse-desktop-2026-04-17T120000.json \
-  --chrome-flags="--headless=new --no-sandbox" \
+  --chrome-flags="--headless=new" \
   --quiet
 ```
 
@@ -128,13 +129,13 @@ npx --yes lighthouse@13.9.1 "https://example.com" \
   --form-factor=mobile \
   --output=json \
   --output-path=./lighthouse-mobile-2026-04-17T120000.json \
-  --chrome-flags="--headless=new --no-sandbox" \
+  --chrome-flags="--headless=new" \
   --quiet
 ```
 
 5. Read both JSON files. Pull `audits.<id>.numericValue` for each metric and `categories.performance.score`. Apply the thresholds table above.
 6. Print the table and the top three failures by distance from the pass threshold on mobile.
-7. Suggest: "Run `/web-vitals-auditor:vitals-diagnose ./lighthouse-mobile-2026-04-17T120000.json` for a prioritized fix list."
+7. Offer a prioritized fix list from the mobile report. The `vitals-diagnose` skill does this, if it is installed.
 
 ## Do not
 
